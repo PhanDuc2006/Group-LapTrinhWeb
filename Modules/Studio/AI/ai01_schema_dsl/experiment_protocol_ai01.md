@@ -291,4 +291,4 @@ G0 chỉ khóa thiết kế, tiêu chí, phương pháp đo và phạm vi kiểm
 | Suy luận và tích hợp | Parser nội bộ, API, job, route (G3) | `AI/ai01_schema_dsl/infer.py`, `Routes/flows/ai_schema.php` và các file Request/Controller/Job/Client nêu ở bảng trên (file khung) |
 | Kiểm thử/Báo cáo | Test validator/AI và nghiệp vụ, báo cáo tiến độ | `Tests/test_ai01.py`, `Tests/ai_schema_test.php`, `Reports/week01_G0/Duan.md` (file khung) |
 
-**CHÚ Ý: Thông cần cần nhóm trường và các thành viên trong nhóm xác nhận. Sau khi xác nhận thành công, hãy xóa dòng này sau đó push lên nhánh gốc. Xin cảm ơn.**
+
