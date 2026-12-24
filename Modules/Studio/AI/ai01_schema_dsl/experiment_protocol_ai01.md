@@ -52,9 +52,9 @@ Cutoff: snapshot tại thời điểm yêu cầu, horizon: một đề xuất t�
 
 ## 3. Chốt đầu ra (RQ-02, RQ-04)
 
-### 3.1. Cấu trúc có sẵn trong ZIP
+### 3.1. Cấu trúc có sẵn tại thư mục
 
-Dựa vào file cấu trúc mã nguồn`Modules/Studio/Examples/Workflow.php`, hàm rules() (dòng 26–32), và `Modules/Studio/Examples/fixtures.json`, mục valid: payload đầu vào của validator mẫu chỉ có cấu trúc sau (trích fixture):
+Dựa vào file cấu trúc mã nguồn`Modules/Studio/Examples/Workflow.php`, hàm rules(), và `Modules/Studio/Examples/fixtures.json`, mục valid: payload đầu vào của validator mẫu chỉ có cấu trúc sau (trích fixture):
 
 ```json
 {
@@ -70,7 +70,7 @@ Dựa vào file cấu trúc mã nguồn`Modules/Studio/Examples/Workflow.php`, h
 
 - evaluate() kiểm tên trùng trong payload và field bảo vệ. Kết quả mẫu thực tế có facts (model_ref, field_names, schema_migrated=false), issues và scope (theo `app/Training/Workflow.php`, hàm result(), ở root repo). Không phải đầu ra của model AI, không kiểm đầy đủ schema hiện hữu, ACL, quan hệ hay view.
 
-- `Examples/ai_contract.json` và `REQUIREMENTS.md` RQ-02/04 đã mô tả đầu ra AI-01 nhưng chưa có implementation. Không có DSL 0.3 đã chạy trong ZIP.
+- `Examples/ai_contract.json` và `REQUIREMENTS.md` RQ-02/04 đã mô tả đầu ra AI-01 nhưng chưa có implementation. Không có DSL 0.3 đã chạy trong cấu trúc thư muc.
 
 ### 3.2. DSL đầu ra AI-01 đề xuất tại G0
 
