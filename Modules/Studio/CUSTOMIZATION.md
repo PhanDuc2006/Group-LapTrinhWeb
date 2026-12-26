@@ -13,30 +13,46 @@
 Đường dẫn đều nằm dưới `/modules/studio`. Mọi trang yêu cầu đăng nhập, quyền `access Studio` và kiểm tra quyền ở máy chủ.
 
 ### MF-01: Đề xuất trường (Đỗ Kiên)
-- **Trang/route:** GET, POST `/fields`: chọn đối tượng, nhập mã, nhãn, kiểu, bắt buộc, mặc định, quyền xem/sửa, Lưu nháp.
-- **Dữ liệu:** `studio_fields` (unique theo đối tượng và mã; trạng thái nháp). Kiểu đề xuất: string, text, integer, decimal, boolean, date.
-- **Lỗi/kiểm tra (AC-01):** trùng mã, kiểu lạ, đè field hệ thống (`id`, `owner_id`, `is_super_admin`, `permissions`, `deleted_at`), thiếu phương án backfill, không quyền.
+- **Trang/route:** GET, POST `/fields`: tên trường, nhãn, kiểu, bắt buộc, mặc định, placeholder, mô tả, quyền xem/sửa, Lưu nháp.
+- **Kiểu trường:** Text, Textarea, Number, Email, Password, Date, DateTime, Boolean, Select, Radio, Checkbox, File, Image, URL. **(Cần chốt:** whitelist cuối cùng; Password, File, Image có rủi ro bảo mật; Number cần tách integer/decimal.)
+- **Dữ liệu:** `studio_field_definitions` (object_type, field_key, label, field_type, is_required, default_value, options, view_roles, edit_roles; unique object_type + field_key); `studio_field_values` (object_type, record_id, field_key, value; unique object_type + record_id + field_key). **(Cần chốt:** trạng thái nháp của định nghĩa trường.)
+- **Kiểm tra (AC-01, đề xuất bổ sung):** trùng mã, kiểu lạ, đè trường hệ thống, thiếu phương án cho dữ liệu cũ, không quyền.
+- **Ca test (Kiên):** trùng field_key; không quyền sửa kể cả gọi trực tiếp; không quyền xem thì không trả dữ liệu; đổi thứ tự/nhóm; ẩn trường; giá trị mặc định; lưu nháp không đổi bản đã xuất bản; chặn tên hệ thống (id, owner_id); điều kiện ẩn/hiện đúng/sai.
 
 ### MF-02: Bố cục và xem trước (Đỗ Kiên)
-- **Trang/route:** GET, POST `/layouts`; GET `/layouts/{layout}/preview`.
-- **Dữ liệu:** `studio_layouts` (thứ tự, nhóm, điều kiện ẩn/hiện, phiên bản nền).
-- **Kiểm tra (AC-02):** vai trò hạn chế không thấy dữ liệu bảo vệ; điều kiện trỏ tới trường đã xóa; trường ẩn nhưng bắt buộc.
+- **Màn hình:** thêm nhóm/trường, đổi thứ tự bằng ↑ ↓, hiện/ẩn trường, Lưu nháp, Xuất bản (qua bước duyệt MF-04); xem trước theo vai trò.
+- **Dữ liệu:** `studio_form_layouts` (object_type, layout_definition JSON, status draft/published).
+- **Route (đề xuất):** GET, POST `/layouts`; GET `/layouts/{layout}/preview`.
+- **Điều kiện ẩn/hiện:** theo giá trị trường (vd: chỉ hiện Ghi chú khi Trạng thái = Giao hàng), vẫn phải có quyền xem.
+- **Kiểm tra (AC-02, đề xuất):** vai trò hạn chế không thấy dữ liệu bảo vệ; điều kiện trỏ tới trường đã xóa; trường ẩn nhưng bắt buộc.
+
+#### Sơ đồ (Đỗ Kiên)
+![Sơ đồ database](docs/database.png)
+![Phác thảo giao diện](docs/wireframe.png)
 
 ### MF-03: Quy tắc và tuyến duyệt (Huy)
-- **Trang/route:** GET, POST `/rules`; POST `/rules/{rule}/simulate`.
-- **Dữ liệu:** `studio_rules` (điều kiện, hành động, người duyệt). Toán tử đề xuất: =, !=, >, >=, <, <=, in, empty.
-- **Kiểm tra (AC-03):** cấm eval/PHP/SQL, chặn vòng lặp duyệt, hành động ngoài phạm vi, không quyền.
+- **Trang/route:** GET, POST `/rules`; POST `/rules/{rule}/simulate` (route là đề xuất). Dựng quy tắc bằng form, JSON chỉ đọc.
+- **Toán tử (allowlist):** eq, neq, gt, gte, lt, lte, between, contains, starts_with, in, not_in, is_empty, is_not_empty; nhóm AND/OR tối đa 2 tầng. Rỗng: null, chuỗi trắng, `[]`; số 0 và false không rỗng.
+- **Hành động:** require_field, set_readonly, require_approval. Vừa bắt buộc vừa chỉ đọc cùng một trường thì 422.
+- **Kiểm tra (AC-03):** cấm eval/PHP/SQL; sai kiểu 422; chặn vòng lặp tuyến duyệt bằng thuật toán Kahn (+DFS để chỉ ra đường vòng), khi lưu và khi công bố.
+- **Mô phỏng:** ca hợp lệ/ca lỗi, chạy trong bộ nhớ, không ghi database.
 
 ### MF-04: Duyệt và công bố (Huy)
-- **Trang/route:** GET `/publish/{version}` (so sánh); POST `/publish/{version}`.
-- **Dữ liệu:** dùng `studio_versions`, `studio_audit_logs`.
-- **Xử lý:** dry-run, backfill qua `BackfillJob`, áp dụng trong transaction.
-- **Kiểm tra (AC-04):** lỗi giữa chừng vẫn giữ bản cũ, xung đột 409, gửi lặp.
+- **Trang/route:** GET `/publish/{version}`; POST `/publish/{version}` (route là đề xuất).
+- **Trình tự:** xem khác biệt (trường, bố cục, quy tắc) → chạy thử trên dữ liệu cũ (chỉ đọc) → chọn backfill → duyệt hoặc từ chối kèm lý do.
+- **Backfill:** dùng giá trị mặc định, giá trị riêng cho đợt này, hoặc chặn công bố. Chạy qua queue sau khi commit, chỉ điền ô trống.
+- **Công bố (AC-04):** một transaction; 403 không quyền, 409 bản đã đổi, 422 sai dữ liệu; `idempotency_key` chống gửi lặp; ghi audit log.
+- **Thời điểm hiệu lực (đề xuất):** người duyệt chọn “áp dụng ngay” hoặc hẹn giờ; lưu `effective_at`. Đến giờ hẹn thì kiểm tra lại quyền, phiên bản và dữ liệu trước khi áp dụng.
+- **Phương án khôi phục (đề xuất):** trước khi duyệt phải có phiên bản trước để quay về (trừ bản đầu tiên) và ghi lý do, cách khôi phục qua MF-05.
+- **Backfill lỗi (đề xuất):** tự chuyển bản đang dùng về bản trước, ghi audit log, không xóa dữ liệu; cho sửa rồi công bố lại.
+- **Thông báo (đề xuất):** sau khi công bố hoặc lỗi, báo trên web cho người thiết kế và người dùng biểu mẫu.
+- **Module bị tắt:** không công bố, không tự bật module; job hẹn giờ chuyển sang trạng thái “Lỗi” kèm lý do.
 
 ### MF-05: Khôi phục hoặc ngừng cấu hình (Đức, đề xuất)
 
 - Khôi phục v1 tạo ra phiên bản mới (ví dụ v3) có nội dung giống v1; không sửa, không xóa v1 và v2.
 - “Ngừng hiển thị” chỉ ẩn trường; giá trị đã lưu được giữ nguyên.
+- Nếu BackfillJob của bản đang dùng còn chạy thì chặn khôi phục (409).
 - Trước khi áp dụng: kiểm tra trường/quy tắc còn phụ thuộc và dữ liệu phát sinh sau công bố. Nếu không tương thích thì chặn và yêu cầu kế hoạch chuyển đổi.
 - Bắt buộc nhập lý do; ghi nhật ký người làm, thời điểm, trước/sau.
 
@@ -55,7 +71,7 @@
 
 #### Dữ liệu và migration (đề xuất)
 
-- `studio_versions`: id, target, number, snapshot (JSON), status, reason, source_version_id, created_by, effective_at. Unique (target, number).
+- `studio_versions`: id, entity_type, version_number, is_active, snapshot (JSON), status, reason, source_version_id, created_by, effective_at. Unique (entity_type, version_number).
 - `studio_audit_logs`: id, actor_id, action, version_id, before, after, created_at.
 - Chỉ thêm bảng mới, không sửa bảng lõi. Dùng `string` + PHP Enum, không dùng ENUM. Phạm vi doanh nghiệp/đơn vị **(chờ xác nhận)**.
 
