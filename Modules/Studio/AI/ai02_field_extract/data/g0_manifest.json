@@ -1,0 +1,48 @@
+{
+  "artifact": "STD-AI-02 G0 fixture",
+  "purpose": "Protocol review and fixture-format validation only",
+  "training_status": "not_for_training",
+  "dataset_status": "synthetic_g0_fixture",
+  "source": "Manually authored G0 examples",
+  "license_or_consent": "Not a real/production dataset; no license or consent claim",
+  "record_count": 15,
+  "required_g0_count_range": [10, 20],
+  "variants": [
+    "happy-date",
+    "currency-mismatch",
+    "lookup-missing",
+    "readonly",
+    "unauthorized",
+    "source-conflict",
+    "text-span",
+    "absent",
+    "currency-eur",
+    "ambiguous-date",
+    "boolean",
+    "relation-valid",
+    "missing-unit",
+    "readonly-combined-conflict",
+    "multiple-sources-newest"
+  ],
+  "files": [
+    {
+      "path": "g0_samples.json",
+      "sha256": "aa2e28105431d9112003329fa3a12b9cafa348274b521e55d100b7629b25b230"
+    },
+    {
+      "path": "validate_g0_samples.py"
+    }
+  ],
+  "ground_truth": {
+    "present": 5,
+    "absent": 1,
+    "abstain": 9
+  },
+  "limitations": [
+    "Not enough records for G1 or G2.",
+    "Not an independent real-data test set.",
+    "Not evidence of model quality.",
+    "No split hash: G0 fixtures are not a train/validation/test dataset.",
+    "Needs Leader review and G0 approval."
+  ]
+}
