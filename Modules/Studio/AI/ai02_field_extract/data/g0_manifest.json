@@ -20,23 +20,23 @@
     "ambiguous-date",
     "boolean",
     "relation-valid",
-    "missing-unit",
+    "integer-present",
     "readonly-combined-conflict",
     "multiple-sources-newest"
   ],
   "files": [
     {
       "path": "g0_samples.json",
-      "sha256": "aa2e28105431d9112003329fa3a12b9cafa348274b521e55d100b7629b25b230"
+      "sha256": "50a778b16e454cffcea7f21ece21cc36dbcd63e2c711d23696834fcf40acb06d"
     },
     {
       "path": "validate_g0_samples.py"
     }
   ],
   "ground_truth": {
-    "present": 5,
+    "present": 6,
     "absent": 1,
-    "abstain": 9
+    "abstain": 8
   },
   "limitations": [
     "Not enough records for G1 or G2.",
