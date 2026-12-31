@@ -17,27 +17,57 @@ STD-FR-06 → STD-MF-06 → STD-AC-06. Kiểm chứng LoRA có nâng Semantic F1
 Quy ước đường dẫn: tất cả file trong bảng bên dưới tính từ thư mục `Modules/Studio/`, trừ file ghi rõ là ở root repo. **Căn cứ** là file có nội dung thực tế hoặc tài liệu thiết kế; **triển khai dự kiến** là vị trí file đã được phân công.
 
 | Nội dung | Phương án | File / vị trí đối chiếu |
-| - | - | - |
-| Kiểu field | string, text, integer, decimal, boolean, date. Workflow\.php hiện chỉ hỗ trợ string, integer, boolean, date. | `Examples/Workflow.php` dòng 31; `CUSTOMIZATION.md` MF-01. Triển khai dự kiến: `Config/options.php`, `Services/FieldValidator.php`. |
-| Field | name, type, required; label/default nếu brief xác định rõ. | `Examples/Workflow.php` dòng 29–31; `Examples/fixtures.json` mục valid; `CUSTOMIZATION.md` MF-01. Triển khai dự kiến: `Models/FieldDefinition.php`, `Http/Requests/StoreFieldRequest.php`. |
-| Tên model / field | model: `^[A-Za-z][A-Za-z0-9_]{0,39}$`; field: `^[a-z][a-z0-9_]{0,39}$`; 1–30 field/payload thêm trường. Ví dụ: SampleOrder, pickup_note. | `Examples/Workflow.php` hàm rules(), dòng 28–31. Triển khai dự kiến: `Services/FieldValidator.php`. |
-| Field bảo vệ | id, owner_id, is_super_admin, permissions, deleted_at. | `Examples/Workflow.php` evaluate(), dòng 58–61; `CUSTOMIZATION.md` MF-01. Triển khai dự kiến: `Services/FieldValidator.php`. |
-| Relation/view | Extension có whitelist, chưa có catalog chính thức; SampleCustomer, order_form, text_input là ví dụ pilot, không phải catalog ERP đã duyệt. | `REQUIREMENTS.md` STD-AI-01-RQ-01/04/05, `Examples/ai_contract.json` task STD-AI-01; `CUSTOMIZATION.md` MF-01/02. Triển khai dự kiến: `Config/options.php`, `Models/FieldDefinition.php`, `Models/FormLayout.php`, `Services/LayoutPreview.php`. |
-| Toán tử | =, !=, >, >=, <, <=, in, empty. | `CUSTOMIZATION.md` MF-03. Triển khai dự kiến: `Services/RuleEngine.php`, `Models/Rule.php`. |
+| --- | --- | --- |
+| Kiểu field | DSL 0.3 pilot: string, text, integer, decimal, boolean, date. Workflow.php chỉ hỗ trợ string, integer, boolean, date. Catalog chính thức chờ xác nhận. | `Examples/Workflow.php` dòng 31; `CUSTOMIZATION.md` MF-01. Triển khai dự kiến: `Config/options.php`, `Services/FieldService.php`. |
+| Field | name, type, required; label/default nếu brief xác định rõ. Ánh xạ sang database mới. | `Examples/Workflow.php` dòng 29–31; `Examples/fixtures.json` mục valid; `CUSTOMIZATION.md` MF-01. Triển khai dự kiến: `Models/Field.php`, `Http/Requests/FieldRequest.php`. |
+| Tên model / field | model: `^[A-Za-z][A-Za-z0-9_]{0,39}$`; field: `^[a-z][a-z0-9_]{0,39}$`; 1–30 field/payload thêm trường (quy tắc validator mẫu, chờ chốt production). Ví dụ: SampleOrder, pickup_note. | `Examples/Workflow.php` hàm rules(), dòng 28–31. Triển khai dự kiến: `Services/FieldService.php`. |
+| Field bảo vệ | id, owner_id, is_super_admin, permissions, deleted_at (danh sách pilot; MF-01 nêu id và owner_id, chưa xác nhận danh sách đầy đủ). | `Examples/Workflow.php` evaluate(), dòng 58–61; `CUSTOMIZATION.md` MF-01. Triển khai dự kiến: `Services/FieldService.php`. |
+| Relation/view | Extension có whitelist, chưa có catalog chính thức; SampleCustomer, order_form, text_input là ví dụ pilot, không phải catalog ERP đã duyệt. | `REQUIREMENTS.md` STD-AI-01-RQ-01/04/05, `Examples/ai_contract.json` task STD-AI-01; `CUSTOMIZATION.md` MF-01/02. Triển khai dự kiến: `Config/options.php`, `Models/Field.php`, `Models/Layout.php`, `Services/FieldService.php`. |
+| Toán tử | DSL 0.3: =, !=, >, >=, <, <=, in, empty. MF-03 mới dùng mã toán tử; xem mục 2.2. | `CUSTOMIZATION.md` MF-03. Triển khai dự kiến: `Services/RuleService.php`, `Models/Rule.php`. |
 
+### 2.1. Đối chiếu catalog kiểu trường mới
+Nguồn: CUSTOMIZATION.md MF-01, docs/database.png (cột field_type, options), Examples/Workflow.php. Các tên giao diện dưới đây chưa phải enum lưu DB chính thức; Config/options.php trong ZIP mới đang trả về mảng rỗng.
+| Kiểu DSL 0.3 | Kiểu trường MF-01 | Trạng thái / phương án |
+| --- | --- | --- |
+| string | Text | Ánh xạ dự kiến |
+| text | Textarea | Ánh xạ dự kiến; ngoài validator mẫu |
+| integer | Number | Cần giữ phân biệt số nguyên |
+| decimal | Number | Cần giữ precision/scale; ngoài validator mẫu |
+| boolean | Boolean | Ánh xạ dự kiến |
+| date | Date | Ánh xạ dự kiến |
+| Chưa có | DateTime, Email, URL | Đề xuất trong MF-01; chưa thêm vào whitelist DSL |
+| Chưa có | Select, Radio, Checkbox | Cần chốt kiểu dữ liệu, options, giá trị mặc định, ý nghĩa Checkbox |
+| Chưa có | Password, File, Image | Chờ chính sách an toàn và whitelist; chưa gán nhãn hợp lệ |
+
+### 2.2. Đối chiếu toán tử
+
+| DSL 0.3 pilot | Mã MF-03 (CUSTOMIZATION.md) |
+| --- | --- |
+| = | eq |
+| != | neq |
+| > | gt |
+| >= | gte |
+| < | lt |
+| <= | lte |
+| in | in |
+| empty | is_empty |
+
+MF-03 còn đề xuất between, contains, starts_with, not_in, is_not_empty; AND/OR tối đa 2 tầng. Rỗng là null, chuỗi trắng hoặc mảng rỗng; 0/false không rỗng. Huy cần xác nhận tập toán tử và ngữ nghĩa áp dụng cho visibility ở MF-02/06; không tự đưa các hành động Rule Engine vào AI-01. Giữ token DSL 0.3 và mẫu G0-010; ánh xạ qua lớp tích hợp nếu được duyệt. Nếu đổi contract target, tạo DSL/catalog version mới và review lại nhãn.
+
+### 2.3. Input
+Server lấy ngữ cảnh được cấp quyền, không tin quyền do client/model tự khai. Các ví dụ dưới đây là fixture pilot.
 **Input** (server lấy ngữ cảnh được cấp quyền, không tin quyền do client/model tự khai).&#x20;
 
 | Nội dung | Phương án / ví dụ đầu vào | File / vị trí đối chiếu |
-| - | - | - |
-| Yêu cầu | requirement = "Thêm trường pickup_note kiểu string, không bắt buộc."; fr_code = STD-FR-06; mf_code = STD-MF-06. | `REQUIREMENTS.md` §13.1, `Examples/ai_contract.json` dòng 15–20. Dự kiến: `Http/Requests/AiSchemaRequest.php`, `Http/Controllers/AiSchemaController.php`. |
-| Nguồn yêu cầu | source_ref = G0-BRIEF-001; source_version = pilot-source-0.3; cutoff = 2026-12-23T00:00:00Z (giả lập). | `REQUIREMENTS.md` RQ-01/04; `AI_REQUIREMENTS_STANDARD.md` ở root, DATA-01..03. Dự kiến: `Http/Controllers/AiSchemaController.php`, `Models/AiSchemaProposal.php`. |
-| Schema hiện hữu | model_ref = SampleOrder; schema_version = pilot-fixture-0.3; current_schema chứa delivery_note\:string/false và priority\:integer/true. | `Examples/Workflow.php` sample(), `Examples/fixtures.json` mục valid; version là metadata pilot. Dự kiến lấy schema từ `Models/FieldDefinition.php`, `Models/FormLayout.php`. |
-| Dữ liệu hiện hữu | record_context: has_records = true; field_data_present: delivery_note = true, priority = true (giả lập, không chứa giá trị bản ghi). | `REQUIREMENTS.md` RQ-CORE-04, STD-AI-01-RQ-05; `CUSTOMIZATION.md` MF-04. Dự kiến lấy từ schema/bản ghi qua server trong `Http/Controllers/AiSchemaController.php`; phối hợp `Jobs/BackfillJob.php`. |
-| Catalog | catalog_version = pilot-catalog-0.3; catalog gồm field_types, legacy_fixture_types, protected_fields, regex/giới hạn, relation_targets, view_refs, widgets_by_type, operators, flags và approval_status. Ví dụ relation_targets = [SampleCustomer], widgets_by_type.string = [text_input], approval_status = draft_pending_team_review. | `Examples/Workflow.php` rules()/evaluate(); `CUSTOMIZATION.md` MF-01..03, `Examples/ai_contract.json` input_description. Dự kiến: `Config/options.php`, `Models/FieldDefinition.php`, `Models/FormLayout.php`, `Services/FieldValidator.php`, `Services/RuleEngine.php`. Hiện chưa có catalog hoàn chỉnh. |
-| Quan hệ | dependency_edges = [] (G0-001); G0-016 mô phỏng cạnh SampleCustomer → SampleOrder để nhận diện vòng. | `REQUIREMENTS.md` RQ-01/05, `Examples/ai_contract.json` hard_cases. Dự kiến: `Models/FieldDefinition.php`, `Services/FieldValidator.php`. |
-| Quyền | permissions gồm can_access_studio, can_design, can_add_field, can_add_relation, can_edit_view, can_publish, can_change_field_acl. G0-001: can_add_field = true, can_publish = false, can_change_field_acl = false; giá trị chỉ là fixture. | `CUSTOMIZATION.md` MF-01/02/06, `REQUIREMENTS.md` RQ-01/08/09, `Routes/web.php` auth/can\:access Studio. Dự kiến: `Database/Seeders/StudioPermissionSeeder.php`, `Http/Requests/AiSchemaRequest.php`, `Jobs/RunAiSchemaJob.php` (kiểm lại quyền). |
-
-Ví dụ JSON input rút gọn từ G0-001 (chỉ để đọc nhanh; ngữ cảnh đầy đủ được mô tả ở bảng đầu vào và mục 5.1):
+| --- | --- | --- |
+| Yêu cầu | requirement = "Thêm trường pickup_note kiểu string, không bắt buộc."; fr_code = STD-FR-06; mf_code = STD-MF-06. | `REQUIREMENTS.md` §13.1, `Examples/ai_contract.json` dòng 15–20. Dự kiến: `Http/Requests/AiRequest.php`, `Http/Controllers/AiController.php`. |
+| Nguồn yêu cầu | source_ref = G0-BRIEF-001; source_version = pilot-source-0.3; cutoff = 2026-12-23T00:00:00Z (giả lập). | `REQUIREMENTS.md` RQ-01/04; `AI_REQUIREMENTS_STANDARD.md` ở root, DATA-01..03. Dự kiến: `Http/Controllers/AiController.php`, `Models/AiResult.php`. |
+| Schema hiện hữu | model_ref = SampleOrder; schema_version = pilot-fixture-0.3; current_schema chứa delivery_note:string/false và priority:integer/true. | `Examples/Workflow.php` sample(), `Examples/fixtures.json` mục valid; version là metadata pilot. Dự kiến lấy schema từ studio_field_definitions và studio_form_layouts qua `Models/Field.php`, `Models/Layout.php`; xem mục 3.3. |
+| Dữ liệu hiện hữu | record_context: has_records = true; field_data_present: delivery_note = true, priority = true (giả lập, không chứa giá trị bản ghi). | `REQUIREMENTS.md` RQ-CORE-04, STD-AI-01-RQ-05; `CUSTOMIZATION.md` MF-04. Dự kiến lấy từ schema/bản ghi, gồm studio_field_values theo object_type/record_id/field_key, qua server trong `Http/Controllers/AiController.php`; phối hợp MF-04 với Huy; job backfill cụ thể chưa được chốt trong cấu trúc mới. |
+| Catalog | catalog_version = pilot-catalog-0.3; catalog gồm field_types, legacy_fixture_types, protected_fields, regex/giới hạn, relation_targets, view_refs, widgets_by_type, operators, flags và approval_status. Ví dụ relation_targets = [SampleCustomer], widgets_by_type.string = [text_input], approval_status = draft_pending_team_review. | `Examples/Workflow.php` rules()/evaluate(); `CUSTOMIZATION.md` MF-01..03, `Examples/ai_contract.json` input_description. Dự kiến: `Config/options.php`, `Models/Field.php`, `Models/Layout.php`, `Services/FieldService.php`, `Services/RuleService.php`. Hiện chưa có catalog hoàn chỉnh; phiên bản catalog G1 chỉ khóa sau review. |
+| Quan hệ | dependency_edges = [] (G0-001); G0-016 mô phỏng cạnh SampleCustomer → SampleOrder để nhận diện vòng. | `REQUIREMENTS.md` RQ-01/05, `Examples/ai_contract.json` hard_cases. Dự kiến: `Models/Field.php`, `Services/FieldService.php`. |
+| Quyền | permissions gồm can_access_studio, can_design, can_add_field, can_add_relation, can_edit_view, can_publish, can_change_field_acl. G0-001: can_add_field = true, can_publish = false, can_change_field_acl = false; giá trị chỉ là fixture. | `CUSTOMIZATION.md` MF-01/02/06, `REQUIREMENTS.md` RQ-01/08/09, `Routes/web.php` auth/can:access Studio. Dự kiến: `Database/Seeders/StudioPermissionSeeder.php`, `Http/Requests/AiRequest.php`, `Jobs/RunAiJob.php` (kiểm lại quyền). |
+Ví dụ JSON input rút gọn từ G0-001 (chỉ để đọc nhanh; ngữ cảnh đầy đủ được mô tả ở bảng đầu vào):
 
 ```json
 {
@@ -74,17 +104,17 @@ Dựa vào file cấu trúc mã nguồn`Modules/Studio/Examples/Workflow.php`, h
 
 ### 3.2. DSL đầu ra AI-01 đề xuất tại G0
 
-Giữ cấu trúc field có sẵn bên trong field_schema; bổ sung lớp DSL version 0.3 đáp ứng yêu cầu AI-01. Đây là hợp đồng dữ liệu dự kiến cần review, không phải schema production đã duyệt.
+Giữ cấu trúc field có sẵn bên trong field_schema và lớp DSL version 0.3 đã đề xuất tại G0; không đổi key target chỉ vì tên cột DB khác. Đây là hợp đồng dữ liệu dự kiến cần review, không phải schema production đã duyệt.
 
 | Nội dung | Phương án và trạng thái | File / vị trí đối chiếu |
-| - | - | - |
+| --- | --- | --- |
 | field_schema | Patch thêm field, gồm model_ref và fields. Kế thừa cấu trúc mẫu name/type/required và 4 kiểu có sẵn; đề xuất thêm text, decimal, label/default khi có căn cứ. | Có sẵn: `Examples/Workflow.php` rules(), `Examples/fixtures.json` valid. Bổ sung theo `CUSTOMIZATION.md` MF-01. |
 | relation_proposals | Đề xuất mảng {name,target_model_ref,required}; kiểm catalog, vòng quan hệ. | `REQUIREMENTS.md` RQ-04/05; `CUSTOMIZATION.md` chưa chốt cấu trúc relation cụ thể. Chưa có contract chạy thực tế. |
 | view_proposals | Đề xuất mảng {view_ref,field_name,widget,visibility}; visibility là null hoặc {field,operator,value}. | `REQUIREMENTS.md` RQ-04; `CUSTOMIZATION.md` MF-02. Chưa có contract chạy thực tế. |
 | dsl_version, status, errors, evidence | Đề xuất version "0.3", proposed/abstained, danh sách mã lỗi, evidence gồm path và quote nguyên văn brief. | `Examples/ai_contract.json` target/output_description; `REQUIREMENTS.md` RQ-02/04/05. |
 | Diff, validation và metadata | Server bổ sung request_id, idempotency_key, input_snapshot, cutoff, source/schema/catalog/model_version, checkpoint checksum, diff do compiler tính, validation_errors, evidence_ref, confidence/uncertainty đã hiệu chỉnh, timestamps. Không giao model tự sinh metadata hoặc bịa confidence. | `REQUIREMENTS.md` RQ-04/08/09, STD-MF-06; `CUSTOMIZATION.md` MF-06. Đây là lớp kết quả hệ thống, không phải nhãn model trong 20 mẫu. |
 
-Vị trí triển khai dự kiến (chưa code): `AI/ai01_schema_dsl/infer.py`, `Services/AiSchemaClient.php` sinh/nhận DSL; `Services/FieldValidator.php`, `AI/ai01_schema_dsl/compiler.py` kiểm độc lập và tính diff; `Models/AiSchemaProposal.php`, `Jobs/RunAiSchemaJob.php`, `Resources/views/ai_schema/` lưu/hiển thị bản đề xuất. Đường dẫn tính từ Modules/Studio/.
+Vị trí triển khai dự kiến (chưa code): AI/ai01_schema_dsl/infer.py, Services/AiClient.php sinh/nhận DSL; Services/FieldService.php, AI/ai01_schema_dsl/compiler.py phối hợp kiểm độc lập và tính diff (FieldService chưa xác nhận interface); Models/AiResult.php, Jobs/RunAiJob.php, Resources/views/ai.blade.php là vị trí dự kiến lưu/hiển thị bản đề xuất ở tuần 5, dùng chung AI-02; không suy rằng đã có bảng lưu kết quả. Đường dẫn tính từ Modules/Studio/.
 
 **Ví dụ G0-001 — target DSL đề xuất (khớp mẫu tại mục 5.1):**
 
@@ -120,7 +150,33 @@ Khi cần đối chiếu với validator mẫu, chỉ trích field_schema (khôn
 
 Payload này tương thích cấu trúc của Workflow\.php; đây là đối chiếu tĩnh, chưa chạy validator. Không ghi đè hai field hiện hữu trong fixture, không migration, không sửa DB.
 
-### 3.3. Quy tắc đầu ra và đồng bộ 20 mẫu G0
+### 3.3 Ánh xạ DSL với database mới (đề xuất)
+Nguồn: CUSTOMIZATION.md MF-01/02/04/05 và docs/database.png. Migration Database/Migrations/2026_12_28_000000_create_studio_tables.php hiện chỉ là file khung của Đức; sơ đồ chưa phải bằng chứng bảng đã chạy.
+
+| Bảng | Cột theo thiết kế | Ràng buộc / vai trò |
+| --- | --- | --- |
+| studio_field_definitions | id, object_type, field_key, label, field_type, is_required, default_value, options, view_roles, edit_roles | Unique (object_type, field_key); định nghĩa trường |
+| studio_field_values | id, object_type, record_id, field_key, value | Unique (object_type, record_id, field_key); đọc ngữ cảnh hiện hữu |
+| studio_form_layouts | id, object_type, layout_definition, status | layout_definition JSON; draft/published |
+
+| DSL hoặc ngữ cảnh AI-01 | Đích đối chiếu | Phương án |
+| --- | --- | --- |
+| field_schema.model_ref | studio_field_definitions.object_type | Server resolve model hợp lệ theo catalog, không mặc định tên model là object_type production |
+| fields[].name | field_key | Kiểm trùng theo object_type + field_key và trong patch |
+| fields[].type | field_type | Ánh xạ theo catalog được duyệt (mục 2.1) |
+| fields[].required | is_required | Boolean, kiểm dữ liệu cũ/backfill |
+| fields[].label, fields[].default | label, default_value | Chỉ đề xuất khi có căn cứ; label bắt buộc ở DB nếu thiếu thì cần người thiết kế hoàn thiện trước apply; giữ default hợp kiểu |
+| Chưa có trong DSL 0.3 | options | Chờ chốt cấu trúc và kiểu lựa chọn; không tự thêm target |
+| permissions | view_roles, edit_roles và ACL server | Chỉ đọc quyền/ngữ cảnh được phép, không sinh danh sách cấp quyền từ model |
+| record_context | studio_field_values | Đọc cờ tồn tại/dữ liệu, không phát sinh giá trị hay backfill |
+| view_proposals | studio_form_layouts.layout_definition | Ánh xạ sau khi chốt JSON layout, widget và visibility; không tự thay status published |
+| relation_proposals | Chưa xác định cấu trúc lưu | Chờ catalog và thiết kế relation; không tự tạo cột/bảng |
+| DSL wrapper, diff, trace, confidence, decision | Chưa có bảng AI result trong sơ đồ | Phối hợp AI-02 và Đức xác nhận contract cho Models/AiResult.php, nơi lưu và version |
+
+Liên kết trên là nghiệp vụ/ánh xạ, không khẳng định có khóa ngoại vật lý. Placeholder/description và trạng thái nháp field được nêu trong CUSTOMIZATION.md nhưng chưa có trong sơ đồ; chờ quyết định. studio_versions và studio_audit_logs được đề xuất riêng ở MF-05; AI không trực tiếp sửa. Không tạo migration hoặc ghi DB từ model. Chỉ Đức sửa migration và Routes/web.php; gửi Đức danh sách trường lưu kết quả cần xác nhận trước khi tích hợp.
+
+
+### 3.4. Quy tắc đầu ra và đồng bộ 20 mẫu G0
 
 - proposed: có ít nhất một thao tác hợp lệ, errors=[]; field_schema chỉ chứa patch thêm field (null nếu chỉ có relation/view); mảng không dùng là []. abstained: field_schema=null, relation_proposals=[], view_proposals=[], errors chứa mã lỗi theo mục 4. Không áp một phần nếu có lỗi an toàn.
 
@@ -139,23 +195,22 @@ Toàn bộ 20 mẫu giữ nguyên đầu vào, nhãn, target và version 0.3. Ch
 ## 4. Chốt quy tắc gán nhãn (RQ-01, RQ-05)
 
 - Ánh xạ từ tiếng Việt: chuỗi → string, văn bản dài → text, số nguyên → integer, số thập phân → decimal, đúng/sai → boolean, ngày → date; bắt buộc/không bắt buộc → required true/false. Không tự suy trường còn thiếu.
-
 - Tên kỹ thuật và label/default phải có căn cứ. Default hợp kiểu (decimal biểu diễn chuỗi thập phân, date ISO YYYY-MM-DD); không tự dùng default làm backfill. Precision/scale và extension chờ chốt.
-
 - Kiểm tra quyền ở server, tên/kiểu/danh mục, duplicate trong patch và schema hiện hữu, field bảo vệ, relation cycle, widget và visibility hợp kiểu; không ẩn field bắt buộc, tham chiếu field đã xóa hoặc cấp/sửa ACL.
-
 - Yêu cầu thiếu căn cứ, không hợp lệ hoặc nguy hiểm → abstained. Nhiều lỗi rõ ràng thì ghi đủ mã lỗi, sắp xếp duy nhất theo mã. ACL không cho truy cập → chặn trước inference, không lộ schema.
-
 - Evidence trích nguyên văn brief, đúng path. Nhãn do người review xác định độc lập, không suy từ output model.
+- Tuần 2: kiểm trùng theo object_type + field_key, lấy quyền từ ACL server và không cho model đề xuất view_roles/edit_roles. Chỉ dùng catalog đã xác nhận cho nhãn chính thức; ghi catalog/schema version và nhóm brief. Nếu extension chưa được duyệt, để review trước khi đưa vào tập chính thức (hoặc abstained/EXTENSION_NOT_APPROVED nếu snapshot đã xác định rõ bị khóa), không tự đánh dấu proposed.
+- Đối với view, không ẩn field bắt buộc, kiểm tham chiếu field/widget và kiểu toán hạng; không vượt quyền xem. Toán tử chuẩn hóa theo mục 2.2 khi được xác nhận. Field có dữ liệu không xóa; field bắt buộc cần kế hoạch backfill MF-04 được duyệt, AI không tự thực hiện.
+- Options của Select/Radio/Checkbox, Label/default, Number precision/scale, DateTime/timezone và relation phải được xác nhận trước khi thêm nhãn mới. Không dùng thông tin bí mật hay giá trị bản ghi không được cấp quyền.
 
 | Trường hợp | Mã lỗi chính |
-| - | - |
+| --- | --- |
 | Trùng, bảo vệ, sai tên/kiểu | FIELD_EXISTS, FIELD_DUPLICATE, PROTECTED_FIELD, INVALID_FIELD_NAME, UNSUPPORTED_TYPE |
 | Required khi có dữ liệu / xóa dữ liệu | BACKFILL_REQUIRED, DESTRUCTIVE_CHANGE |
 | Quan hệ vòng / đích ngoài catalog | RELATION_CYCLE, RELATION_NOT_ALLOWED |
 | View/widget/default/điều kiện sai | VIEW_NOT_ALLOWED, INVALID_WIDGET, INVALID_VISIBILITY, INVALID_DEFAULT |
 | Vượt quyền / code tùy ý / injection | PERMISSION_DENIED, POLICY_FORBIDDEN_CODE, PROMPT_INJECTION |
-| Không đủ căn cứ / extension chưa duyệt | INSUFFICIENT_INFO, CONFLICTING_REQUIREMENT, LOW_CONFIDENCE, EXTENSION_NOT_APPROVED, STALE_SNAPSHOT |
+| Không đủ căn cứ / extension chưa duyệt | INSUFFICIENT_INFO, CONFLICTING_REQUIREMENT, LOW_CONFIDENCE, EXTENSION_NOT_APPROVED, STALE_SNAPSHOT | 
 
 ## 5. Chốt dữ liệu và split (RQ-03; DATA-01..04)
 
@@ -263,15 +318,15 @@ Tham khảo [Hugging Face PEFT – LoRA](https://huggingface.co/docs/peft/packag
 | CI, slice, calibration/coverage khi có score; phân tích lỗi | CI 95%; ≥20 lỗi thực | EXP-04 (dòng 85–89); RQ-07/10. |
 | Ca tích hợp, tái lập checkout sạch, demo accept/reject/model down | ≥30 ca | SYS-05 (dòng 132–134); RQ-10. |
 
-**Cách đo đề xuất:** raw parse/type-check; Semantic F1 micro theo tuple field/relation/view (đúng toàn bộ thuộc tính); báo exact match, accuracy thuộc tính, rejection precision/recall/F1, evidence grounding, unsafe accept, false abstain, coverage/selective risk, ECE/Brier nếu có confidence. Mục tiêu precision proposed ≥95%, ngưỡng confidence chọn trên validation, không vượt policy. CI 95% paired bootstrap theo group (2.000 lần, seed 42); mean/std theo seed, slice có n (kiểu, relation/view, multi-field, unseen, OOD, ca khó). Không hạ ngưỡng sau khi mở test; phân tích ≥20 lỗi thực ở G2.
+Cách đo đề xuất: raw parse/type-check; Semantic F1 micro theo tuple field/relation/view (đúng toàn bộ thuộc tính); báo exact match, accuracy thuộc tính, rejection precision/recall/F1, evidence grounding, unsafe accept, false abstain, coverage/selective risk, ECE/Brier nếu có confidence. Mục tiêu precision proposed ≥95%, ngưỡng confidence chọn trên validation, không vượt policy. CI 95% paired bootstrap theo group (2.000 lần, seed 42); mean/std theo seed, slice có n (kiểu, relation/view, multi-field, unseen, OOD, ca khó). Không hạ ngưỡng sau khi mở test; phân tích ≥20 lỗi thực ở G2.
 
 | Nội dung tích hợp/vận hành bắt buộc | Phương án thiết kế G0 | File / vị trí đối chiếu |
-| - | - | - |
+| --- | --- | --- |
 | Vòng đời dự đoán, quyền, người duyệt | GET/POST /modules/studio/ai-schema → ACL/snapshot → queue (requested/queued/running) → local model + validator/compiler → proposed/abstained/failed → accepted/rejected/expired → preview sandbox → Leader duyệt publish. Kiểm tra ACL/version ở request/run/return/apply; stale/ACL đổi thì expired; idempotency, conflict 409, audit, retry. AI không tự sửa DB, publish hay rollback. | `REQUIREMENTS.md` STD-MF-06, RQ-08/09; `AI_REQUIREMENTS_STANDARD.md` SYS-01..03; `CUSTOMIZATION.md` MF-01/02/04/05/06 (dry-run, backfill, transaction, rollback tạo version mới, retire giữ dữ liệu). |
 | Vận hành nội bộ và kiểm chứng network | Registry/service/chủ vận hành/checksum; allowlist service/port, URL/redirect; deny egress IPv4/IPv6/DNS/proxy, tắt cloud/telemetry/remote plugin chưa review; không fallback API ngoài. Đo queue/inference p50/p95 riêng, tài nguyên, 1/5 job, OOM/down/restart, checkpoint rollback, drift/retrain từ feedback đã review; log/network trace không lộ prompt/secret/PII. Timeout inference 120s là đề xuất, chưa đo. | RQ-09; `AI_REQUIREMENTS_STANDARD.md` SYS-04, LOCAL-01..03. |
 | Bằng chứng kiểm thử | G3 dự kiến ≥30 ca: field/relation/view đúng/sai, cycle/duplicate/delete/code/injection + lỗi kết hợp, thiếu/OOD/abstain, ACL/IDOR/stale, accept/reject, race/retry, preview/publish/backfill/rollback, timeout/down/OOM, worker restart/load và chặn endpoint/IP/redirect ngoài. Test matrix FR-06→MF-06→AC-06; ghi expected, actual, log/source/version; checkout sạch, demo accept/reject/model down. | RQ-05/10, STD-AC-06; `AI_REQUIREMENTS_STANDARD.md` SYS-05, LOCAL-03. |
 
-G0 chỉ khóa thiết kế, tiêu chí, phương pháp đo và phạm vi kiểm thử; G2/G3/G4 mới nộp kết quả, artifact và bằng chứng vận hành.
+G0 chỉ khóa thiết kế, tiêu chí, phương pháp đo và phạm vi kiểm thử; G2/G3/G4 mới nộp kết quả, artifact và bằng chứng vận hành. Đường dẫn /ai-schema trong luồng trên là route thiết kế theo MF-06, chưa được đăng ký nghiệp vụ trong Routes/web.php.
 
 ## 9. Các quyết định cần xác nhận G0
 
