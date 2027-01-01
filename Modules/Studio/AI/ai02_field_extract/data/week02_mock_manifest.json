@@ -1,0 +1,12 @@
+{
+  "artifact": "STD-AI-02 Week 2 synthetic mock",
+  "purpose": "UI wireframe and mock labeling workflow",
+  "training_status": "not_for_training",
+  "record_count": 250,
+  "labeled_count": 125,
+  "unlabeled_count": 125,
+  "source": "Deterministic synthetic generation",
+  "license_or_consent": "No real or production data",
+  "sha256": "fd7a482e6f2c05c1a65c66e2dddc2dbd862084bca8f75fdfe02bc83be641759a",
+  "wireframe": "Resources\\views\\ai_extract\\week02_wireframe.html"
+}
