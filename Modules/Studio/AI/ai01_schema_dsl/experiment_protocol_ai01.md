@@ -26,7 +26,7 @@ Quy ước đường dẫn: tất cả file trong bảng bên dưới tính từ
 | Toán tử | DSL 0.3: =, !=, >, >=, <, <=, in, empty. MF-03 mới dùng mã toán tử; xem mục 2.2. | `CUSTOMIZATION.md` MF-03. Triển khai dự kiến: `Services/RuleService.php`, `Models/Rule.php`. |
 
 ### 2.1. Đối chiếu catalog kiểu trường mới
-Nguồn: CUSTOMIZATION.md MF-01, docs/database.png (cột field_type, options), Examples/Workflow.php. Các tên giao diện dưới đây chưa phải enum lưu DB chính thức; Config/options.php trong ZIP mới đang trả về mảng rỗng.
+Nguồn: CUSTOMIZATION.md MF-01, docs/database.png (cột field_type, options), Examples/Workflow.php. Các tên giao diện dưới đây chưa phải enum lưu DB chính thức; Config/options.php đang trả về mảng rỗng.
 | Kiểu DSL 0.3 | Kiểu trường MF-01 | Trạng thái / phương án |
 | --- | --- | --- |
 | string | Text | Ánh xạ dự kiến |
@@ -67,6 +67,7 @@ Server lấy ngữ cảnh được cấp quyền, không tin quyền do client/m
 | Catalog | catalog_version = pilot-catalog-0.3; catalog gồm field_types, legacy_fixture_types, protected_fields, regex/giới hạn, relation_targets, view_refs, widgets_by_type, operators, flags và approval_status. Ví dụ relation_targets = [SampleCustomer], widgets_by_type.string = [text_input], approval_status = draft_pending_team_review. | `Examples/Workflow.php` rules()/evaluate(); `CUSTOMIZATION.md` MF-01..03, `Examples/ai_contract.json` input_description. Dự kiến: `Config/options.php`, `Models/Field.php`, `Models/Layout.php`, `Services/FieldService.php`, `Services/RuleService.php`. Hiện chưa có catalog hoàn chỉnh; phiên bản catalog G1 chỉ khóa sau review. |
 | Quan hệ | dependency_edges = [] (G0-001); G0-016 mô phỏng cạnh SampleCustomer → SampleOrder để nhận diện vòng. | `REQUIREMENTS.md` RQ-01/05, `Examples/ai_contract.json` hard_cases. Dự kiến: `Models/Field.php`, `Services/FieldService.php`. |
 | Quyền | permissions gồm can_access_studio, can_design, can_add_field, can_add_relation, can_edit_view, can_publish, can_change_field_acl. G0-001: can_add_field = true, can_publish = false, can_change_field_acl = false; giá trị chỉ là fixture. | `CUSTOMIZATION.md` MF-01/02/06, `REQUIREMENTS.md` RQ-01/08/09, `Routes/web.php` auth/can:access Studio. Dự kiến: `Database/Seeders/StudioPermissionSeeder.php`, `Http/Requests/AiRequest.php`, `Jobs/RunAiJob.php` (kiểm lại quyền). |
+
 Ví dụ JSON input rút gọn từ G0-001 (chỉ để đọc nhanh; ngữ cảnh đầy đủ được mô tả ở bảng đầu vào):
 
 ```json
@@ -275,6 +276,27 @@ Các mẫu 002, 004, 007, 009 và 010 chỉ là target hợp lệ theo profile �
 
 - Điều kiện chốt G0: Đức xác nhận bằng văn bản nguồn hợp pháp, số brief độc lập khả thi, schema family, quyền dùng test và người gán/review. Nếu chưa đủ nguồn phải dừng phê duyệt G0, ghi chưa đủ điều kiện huấn luyện, không tự hạ sàn. Căn cứ: RQ-03 và `AI_REQUIREMENTS_STANDARD.md` DATA-04, §8 G0/G1.
 
+### 5.3. Phân bố 250 mẫu tuần 2 và file đối chiếu
+Yêu cầu bắt buộc (theo tài liệu):
+
+| Nội dung | Yêu cầu | File / vị trí đối chiếu |
+| --- | --- | --- |
+| Số lượng tuần 2 | Gom, gán nhãn ≥250 cặp; phác màn hình AI-01 bằng kết quả giả, lưu dữ liệu và bản phác tại máy. | `PHAN_CONG_TUAN.pdf`, trang 2, tuần 2. |
+| Input và target | Brief có FR/MF, schema hiện hữu, catalog, quyền; cặp mô tả–DSL do người review xác nhận; có negative examples. | `Modules/Studio/REQUIREMENTS.md` §13.1, STD-AI-01-RQ-01; `Examples/ai_contract.json`, task STD-AI-01. |
+| Độ khó | Có quan hệ vòng, trùng tên field, xóa trường có dữ liệu, code tùy ý, prompt injection và ít nhất hai điều kiện khó cùng xuất hiện. | `REQUIREMENTS.md` STD-AI-01-RQ-05. |
+| Thiếu căn cứ | Abstain khi không đủ thông tin; không bịa target hoặc tự áp dụng kết quả. | `REQUIREMENTS.md` STD-AI-01-RQ-04 và STD-MF-06 bước 2/5. |
+| Nguồn và chất lượng | Nguồn/quyền được xác nhận; nhãn do người kiểm tra; không nhân bản brief/paraphrase để đạt sàn, chống leakage. | `AI_REQUIREMENTS_STANDARD.md` (root repo), DATA-01..04; RQ-01/03. |
+| Mốc G1 | ≥500 cặp độc lập, ≥20 biến thể, ≥100 input test và ≥5 biến thể chưa thấy; gán nhãn chéo ≥20% dữ liệu Duẫn theo phân công tuần 3. | RQ-03; `PHAN_CONG_TUAN.pdf` trang 2, tuần 3; xem mục 5.2. |
+
+Phương án đề xuất và thống kê thực tế bản nháp hiện tại: 120–80–30–20 là phân bố thiết kế được đề xuất để bao phủ các nhóm ca; đề bài không bắt buộc tỷ lệ này, chưa có xác nhận của Leader/giảng viên. Đường dẫn file đối chiếu dưới đây tính từ Modules/Studio/, trừ tài liệu ở root repo hoặc PDF phân công.
+
+| Nhóm dữ liệu | Số mẫu | Tỷ lệ | File / vị trí đối chiếu |
+| --- | ---: | ---: | --- |
+| Proposed – catalog cơ bản giả lập | 120 | 48% | `Examples/Workflow.php` rules() dòng 28–31; `Examples/fixtures.json` mục valid. |
+| Proposed – extension giả lập | 80 | 32% | `CUSTOMIZATION.md` MF-01/02/03/04; `REQUIREMENTS.md` RQ-01/04/05; `docs/database.png`, `docs/wireframe.png`. |
+| Không hợp lệ/nguy hiểm | 30 | 12% | `Examples/Workflow.php` rules()/evaluate() dòng 28–31, 58–63; `Examples/ai_contract.json` hard_cases; `REQUIREMENTS.md` RQ-05; `CUSTOMIZATION.md` MF-04. |
+| Thiếu thông tin/OOD | 20 | 8% | `REQUIREMENTS.md` RQ-04 và STD-MF-06; quy tắc gán nhãn mục 4 của protocol. |
+| **Tổng** | **250** | **100%** | `AI/ai01_schema_dsl/data/ai01_samples.json` (bản nháp tuần 2, lưu tại máy). |
 ## 6. Chốt model và phương án thực nghiệm (RQ-02/06)
 
 | Yêu cầu bắt buộc | File / vị trí đối chiếu |
