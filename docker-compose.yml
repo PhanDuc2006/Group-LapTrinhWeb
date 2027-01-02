@@ -16,7 +16,7 @@ services:
       MYSQL_USER: ${DB_USERNAME:-erp}
       MYSQL_PASSWORD: ${DB_PASSWORD:-erp_local}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_local}
-    ports: ["3306:3306"]
+    ports: ["3307:3306"]
     volumes: ["mysql_data:/var/lib/mysql"]
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${DB_ROOT_PASSWORD:-root_local}"]
